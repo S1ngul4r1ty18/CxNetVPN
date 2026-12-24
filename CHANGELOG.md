@@ -1,0 +1,20 @@
+# Changelog
+
+Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: [SemVer](https://semver.org/lang/pt-BR/).
+Resumo compactado; o detalhe das decisões fica em `specs/decisions/`.
+
+## [Não lançado]
+
+### Adicionado
+- Specs iniciais (000 a 011), plano de fases e ADRs 0001 a 0010.
+- Regras de trabalho dos agentes (AGENTS.md) e cinco papéis em `.claude/agents/`.
+- Ambiente de desenvolvimento: Go 1.27.5, WireGuard, lint e ferramentas; roteiro em `docs/operacao/` (task 001).
+- Repositório Git com `main`, README e `.gitignore` revisado (task 002).
+
+### Decidido
+- Hub WireGuard único em VPS Oracle; Mikrotiks (RouterOS 7) como clientes.
+- Monólito Go + SQLite, páginas no servidor com HTMX, serviço systemd.
+- Painel HTTPS com lista de IPs, senha + TOTP, papéis Admin e Operador.
+- Chaves privadas geradas pelo painel, exibidas uma vez, nunca guardadas.
+- Backup diário cifrado, buscado por servidor do provedor.
+- Verificação em dois níveis; merge automático por agentes com portão de fase.
