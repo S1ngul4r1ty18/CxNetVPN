@@ -22,7 +22,7 @@ As tarefas da Fase 0 já estão em `./tasks/`. As das fases seguintes são criad
 
 **Specs:** [001](001-arquitetura.md), [002](002-organizacao-do-trabalho.md), [011](011-verificacao-e-ci.md).
 
-**Dependências:** nenhuma. Precisa do humano para criar o repositório privado no GitHub e autenticar o `gh`.
+**Dependências:** nenhuma. Precisa do humano para criar o repositório no GitHub (público; [ADR 0011](decisions/0011-repositorio-publico-no-github.md)) e autenticar o `gh`.
 
 **Frentes:**
 
@@ -30,9 +30,10 @@ As tarefas da Fase 0 já estão em `./tasks/`. As das fases seguintes são criad
 |---|---|---|---|
 | 1 | Ferramentas locais (Go, WireGuard, lint) — task 001 | infra | task 002 |
 | 1 | Repositório Git e GitHub — task 002 | infra | task 001 |
-| 2 | Módulo Go e contratos de `internal/core/` — task 003 | arquiteto | — |
+| 2 | Módulo Go e contratos de `internal/core/` — task 003 | arquiteto | task 009 |
+| 2 | ADRs 0011 (repositório público) e 0012 (modelos por papel) e ajuste das specs — task 009 | arquiteto | 003, 004, 006, 007. Não é paralela com a 005 e a 008: elas implementam requisitos da spec 011 alterados aqui (RF-21; RF-27 a RF-31) e receberam nota |
 | 3 | Programa mínimo e configuração — task 004 | implementador-painel | 005, 006, 007 |
-| 3 | Makefile e `scripts/verify.sh` — task 005 | infra | 004, 006, 007 |
+| 3 | Makefile, `scripts/verify.sh` e hook de pre-commit (`gitleaks` + nível rápido) — task 005 | infra | 004, 006, 007 |
 | 3 | Banco: abertura, executor de migrations, esquema inicial — task 006 | implementador-painel | 005, 007 (sequencial com 004 se tocar os mesmos arquivos) |
 | 3 | Utilitário de rede simulada — task 007 | implementador-rede | 004, 005, 006 |
 | 4 | GitHub Actions — task 008 | infra | — |
@@ -42,6 +43,7 @@ As tarefas da Fase 0 já estão em `./tasks/`. As das fases seguintes são criad
 - [ ] O CI roda o completo em um PR e bloqueia merge quando vermelho.
 - [ ] `bin/cxnetvpn version` funciona.
 - [ ] Um teste de rede simulada estabelece um túnel WireGuard entre dois namespaces.
+- [ ] O hook de pre-commit impede um commit com segredo (spec 011, RF-21).
 - [ ] O humano leu e aprovou as specs 003 a 010 (passam a `aprovada` no INDEX).
 
 ## F1 — Núcleo
@@ -58,7 +60,7 @@ As tarefas da Fase 0 já estão em `./tasks/`. As das fases seguintes são criad
 |---|---|---|
 | A — Rede | implementador-rede | Alocador de endereços e conflitos; controle do WireGuard; geração e carga do firewall; resolução de permissões; estado desejado e reconciliador; geração do script RouterOS e da configuração de dispositivo (com arquivos de referência) |
 | B — Painel | implementador-painel | Repositórios do banco para todas as entidades; senhas, TOTP, sessões, limite de tentativas; servidor web com cabeçalhos, CSRF, registro de rotas com papel; telas de entrar, primeiro login e minha conta; CLI `init`, `admin`, `allowlist` |
-| C — Infra | infra | Hook de pre-commit; `config.example.toml`; esqueleto de `deploy/` |
+| C — Infra | infra | `config.example.toml`; esqueleto de `deploy/` (o hook de pre-commit foi antecipado para a F0) |
 
 Dentro da frente A, alocador → estado desejado → reconciliador é sequencial; firewall, script RouterOS e configuração de dispositivo são paralelos entre si. Dentro da frente B, as migrations são sequenciais.
 

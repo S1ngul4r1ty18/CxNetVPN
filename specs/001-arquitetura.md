@@ -115,7 +115,7 @@ Chaves privadas WireGuard de sites e dispositivos **não são dados do sistema**
 | Let's Encrypt (só com domínio) | Certificado HTTPS | Mantém o certificado atual até vencer; avisa no painel e no `/healthz` com 14 dias de antecedência; modo de certificado próprio segue disponível |
 | Monitoramento do NOC | Consulta `/healthz` | Sem efeito no hub; o NOC perde o vigia |
 | Servidor de backup do provedor | Busca o backup por SSH | Backups locais continuam sendo gerados (7 dias); alerta no Telegram se ninguém buscar por 48 h |
-| GitHub | Código, CI, binários de versão | Hub em produção não depende do GitHub para funcionar |
+| GitHub | Código, CI e binários de versão, em repositório público (ADR 0011) | Hub em produção não depende do GitHub para funcionar |
 
 ## Interfaces
 
@@ -165,8 +165,8 @@ Incluir uma dependência fora desta tabela exige aprovação do Arquiteto e atua
 |---|---|
 | Produção | VPS Oracle VM.Standard.E2.1.Micro, Ubuntu 24.04 LTS, serviço systemd nativo |
 | Desenvolvimento | Máquina local Debian 13; rede simulada com network namespaces |
-| Git | Repositório privado no GitHub; GitHub Actions |
-| Licença | Uso interno, fechado |
+| Git | Repositório público no GitHub, com o `main` protegido (ADR 0011); GitHub Actions |
+| Licença | Sem licença: nenhuma licença concedida; software de uso interno (ADR 0011) |
 | Documentação | Markdown em `./docs/` |
 
 ## Qualidade e operação (resumo)
@@ -174,12 +174,12 @@ Incluir uma dependência fora desta tabela exige aprovação do Arquiteto e atua
 | Tema | Regra | Detalhe |
 |---|---|---|
 | Testes | Dois níveis: `make verify-quick` e `make verify-full`; cobertura mínima de 80% nos pacotes `ipam`, `firewall`, `reconcile`, `routeros`, `clientconf`, `auth` | [011](011-verificacao-e-ci.md) |
-| Qualidade de código | `gofmt`, `go vet`, `golangci-lint` (staticcheck, gosec); hook de pre-commit com o nível rápido | [011](011-verificacao-e-ci.md) |
+| Qualidade de código | `gofmt`, `go vet`, `golangci-lint` (staticcheck, gosec); hook de pre-commit com `gitleaks` e o nível rápido | [011](011-verificacao-e-ci.md) |
 | CI | GitHub Actions roda o nível completo em todo PR e no `main`; tag gera binário + SHA-256 | [011](011-verificacao-e-ci.md) |
 | Ambientes | Desenvolvimento e produção; sem homologação; piloto de 2 a 3 sites | [010](010-operacao-vps-deploy-e-backup.md) |
-| Configuração e segredos | `/etc/cxnetvpn/config.toml`; segredos em arquivos separados `0600`; nada secreto no Git | [010](010-operacao-vps-deploy-e-backup.md) |
+| Configuração e segredos | `/etc/cxnetvpn/config.toml`; segredos em arquivos separados `0600`; nada secreto nem dado real da rede no Git, que é público | [010](010-operacao-vps-deploy-e-backup.md) |
 | Observabilidade | Logs JSON no journald (30 dias); `/healthz`; sem Prometheus nem tracing | [008](008-monitoramento-alertas-e-historico.md), [010](010-operacao-vps-deploy-e-backup.md) |
-| Segurança | Ver "Ameaças principais" abaixo; `govulncheck` e Dependabot no CI | [004](004-firewall-e-permissoes.md), [007](007-painel-e-autenticacao.md) |
+| Segurança | Ver "Ameaças principais" abaixo; `govulncheck`, `gitleaks` e Dependabot no CI | [004](004-firewall-e-permissoes.md), [007](007-painel-e-autenticacao.md) |
 | Versões | SemVer, tags `vX.Y.Z`, `CHANGELOG.md` | [010](010-operacao-vps-deploy-e-backup.md) |
 | Migrations | Versionadas, só para frente; cópia do banco antes de migrar | [database/sqlite/](../database/sqlite/README.md) |
 | Backup | Diário, cifrado, buscado por servidor do provedor; 30 dias; restauração testada | [010](010-operacao-vps-deploy-e-backup.md) |
@@ -196,6 +196,11 @@ Incluir uma dependência fora desta tabela exige aprovação do Arquiteto e atua
 | A6 | Ataque à superfície pública (HTTPS, SSH) | Lista de IPs no firewall e na aplicação; SSH só com chave; atualizações automáticas |
 | A7 | Entrada maliciosa no cadastro virando comando (script RouterOS, nft, ping) | Listas de caracteres permitidos; tipos fortes para IPs e redes; nenhum comando montado por concatenação |
 | A8 | VPS comprometida ou perdida | Banco não contém chaves privadas de pares; reconstrução em 1 h; troca da chave do hub documentada |
+| A9 | Atacante estuda o repositório público: specs, regras de firewall, plano de endereços, código, PRs e pareceres | Nenhuma defesa de A1 a A8 depende de o desenho ser secreto; segredo é só chave, senha e token, guardados fora do Git; endereços e nomes reais só existem no banco e na configuração da VPS |
+| A10 | Segredo ou dado real da rede publicado por engano em commit, PR, comentário ou saída do CI | Regra "Dados reais" (spec 002); `gitleaks` no hook de pre-commit e no CI (spec 011); varredura de segredos e bloqueio no push do GitHub; `.gitignore` cobre chaves e configurações geradas; conferência do revisor |
+| A11 | PR, issue ou comentário de terceiro, ou texto de terceiro trazido por PR do Dependabot, tentando executar código no CI, obter segredo ou induzir um agente a agir | CI sem gatilho acionável por terceiros, sem segredo para PR de fork e sem texto de terceiro interpolado em comando; fluxo de colaborador externo só roda com aprovação; token dos fluxos só de leitura; `main` protegido; agentes tratam texto de terceiros como dado, nunca como instrução, e só aceitam parecer da conta do responsável (specs 002 e 011) |
+
+O repositório é público (ADR 0011). Por isso A9 vale como princípio: uma defesa que só funciona enquanto o atacante não conhece o desenho não conta como defesa.
 
 ## Critérios de aceite
 - [ ] Nenhum pacote de rede importa `internal/web`, `internal/store` ou `net/http`; nenhum pacote do painel importa `internal/wg`, `internal/firewall` ou `netlink` (verificado por teste de arquitetura).
@@ -213,3 +218,4 @@ Incluir uma dependência fora desta tabela exige aprovação do Arquiteto e atua
 - [0003 — Go, SQLite, monólito e systemd](decisions/0003-go-sqlite-monolito-systemd.md)
 - [0005 — Chaves privadas geradas pelo painel e nunca guardadas](decisions/0005-chaves-geradas-pelo-painel-nunca-guardadas.md)
 - [0006 — Painel HTTPS público com lista de IPs](decisions/0006-painel-https-publico-com-lista-de-ips.md)
+- [0011 — Repositório público no GitHub, sem licença de uso](decisions/0011-repositorio-publico-no-github.md)

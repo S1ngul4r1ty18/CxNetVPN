@@ -1,6 +1,6 @@
 # 0001 — Decisões iniciais
 
-Status: aceita
+Status: aceita (os itens "Repositório privado no GitHub" e "Licença" foram substituídos pela [ADR 0011](0011-repositorio-publico-no-github.md))
 Data: 2026-12-24
 
 ## Contexto
@@ -60,10 +60,10 @@ Entrevista de início do projeto, conduzida em 2026-12-24. Este registro agrupa 
 ### Infraestrutura e projeto
 - VPS criada do zero com Ubuntu 24.04 LTS.
 - Desenvolvimento na máquina local Debian 13, com rede simulada em network namespaces.
-- Repositório privado no GitHub, com GitHub Actions.
-- Licença: uso interno, fechado.
+- ~~Repositório privado no GitHub~~, com GitHub Actions. **Substituído pela [ADR 0011](0011-repositorio-publico-no-github.md):** o repositório é público. O GitHub Actions continua valendo.
+- ~~Licença: uso interno, fechado.~~ **Substituído pela [ADR 0011](0011-repositorio-publico-no-github.md):** o software continua de uso interno e sem licença concedida, mas o código é público.
 - Documentação em Markdown em `./docs/`, sem site de documentação.
-- Ferramenta de agente: só Claude Code. Cinco papéis: arquiteto, implementador-rede, implementador-painel, infra, revisor.
+- Ferramenta de agente: só Claude Code. Cinco papéis: arquiteto, implementador-rede, implementador-painel, infra, revisor. O modelo de cada papel está na [ADR 0012](0012-modelos-por-papel.md).
 - Idioma: specs, docs, commits e interface em português; identificadores de código em inglês.
 
 ### Tópicos pulados por proporcionalidade

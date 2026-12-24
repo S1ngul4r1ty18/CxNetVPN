@@ -61,7 +61,7 @@ Os agentes precisam de um retorno rápido a cada tarefa e de uma verificação c
 
 ### Qualidade de código
 - RF-20: `.golangci.yml` habilita ao menos: `staticcheck`, `govet`, `errcheck`, `gosec`, `ineffassign`, `unused`, `gocritic`, `bodyclose`, `sqlclosecheck`, `noctx`.
-- RF-21: hook de pre-commit (instalado por `make tools`) roda `make verify-quick`. Não se usa `--no-verify`.
+- RF-21: hook de pre-commit (instalado por `make tools`) roda, nesta ordem, o `gitleaks` sobre o que está preparado para o commit (`gitleaks protect --staged --redact`, ou o equivalente da versão instalada) e `make verify-quick`; qualquer um dos dois que falhe impede o commit. Não se usa `--no-verify`. O hook existe desde a Fase 0, porque o repositório é público (ADR 0011).
 - RF-22: um teste de arquitetura falha se a fronteira entre rede e painel for violada (spec 001).
 
 ### CI — GitHub Actions
@@ -69,7 +69,11 @@ Os agentes precisam de um retorno rápido a cada tarefa e de uma verificação c
 - RF-24: fluxo `release.yml`, em tag `v*`: roda o completo, compila o binário com versão, commit e data embutidos, gera `SHA256SUMS` e publica a Release.
 - RF-25: Dependabot semanal para módulos Go e ações do GitHub. Ações fixadas por resumo SHA do commit.
 - RF-26: o CI não tem segredo da VPS. Os fluxos usam o mínimo de permissões (`contents: read`; `contents: write` só no de release).
-- RF-27: `gitleaks` no CI para detectar segredo commitado.
+- RF-27: `gitleaks` no CI para detectar segredo commitado, sobre todos os commits do PR e, no `main`, sobre o histórico completo.
+- RF-28: nenhum fluxo usa os gatilhos `pull_request_target`, `workflow_run`, `issue_comment` nem `issues`. Os fluxos de PR usam `pull_request`. Para PR de fork, o próprio GitHub roda esse gatilho sem segredo e com token só de leitura; para PR de ramo do próprio repositório, quem garante o mesmo são a RF-26 e a RF-29.
+- RF-29: nenhum segredo fica disponível a PR de fork. Os fluxos não usam segredo cadastrado no repositório, só o `GITHUB_TOKEN` automático; o `release.yml`, único com permissão de escrita, só dispara por tag `v*`, nunca por PR. No repositório, o token padrão dos fluxos é só de leitura, os fluxos não aprovam PR e fluxo disparado por colaborador externo só roda com aprovação.
+- RF-30: a saída dos fluxos é pública. Nenhum passo imprime variável de ambiente, configuração ou dado que não seja dos blocos de documentação.
+- RF-31: nenhum passo `run:` interpola `${{ github.event.* }}` nem `${{ github.head_ref }}`, que carregam texto controlado por terceiros (título e corpo de PR, nome de ramo). Quando o valor é necessário, entra por `env:` e o script usa a variável entre aspas.
 
 ### Não funcionais
 - RNF-01: o nível rápido termina em menos de 30 segundos para uma mudança em um pacote.
@@ -114,6 +118,10 @@ Não se aplica. Os testes usam apenas dados fictícios (spec 002).
 - [ ] A cobertura abaixo de 80% em um pacote da lista faz o completo falhar.
 - [ ] O CI roda em PR e bloqueia o merge quando vermelho.
 - [ ] Uma tag `v0.0.1` de teste produz Release com binário e `SHA256SUMS`.
+- [ ] O hook de pre-commit impede um commit que acrescenta uma chave privada de teste, e o commit sem ela passa.
+- [ ] `grep -rnwE 'pull_request_target|workflow_run|issue_comment|issues' .github/workflows/` não acha nada.
+- [ ] `grep -rnE '\$\{\{[^}]*github\.(event\.|head_ref)' .github/workflows/` só acha linhas de atribuição dentro de um bloco `env:`.
+- [ ] `grep -rn 'secrets\.' .github/workflows/` só acha `secrets.GITHUB_TOKEN`.
 
 ## Fora de escopo
 - Testes com navegador real.
@@ -123,3 +131,4 @@ Não se aplica. Os testes usam apenas dados fictícios (spec 002).
 ## Decisões relacionadas
 - [0001 — Decisões iniciais](decisions/0001-decisoes-iniciais.md)
 - [0009 — Merge automático por agentes com portão de fase](decisions/0009-merge-automatico-por-agentes.md)
+- [0011 — Repositório público no GitHub, sem licença de uso](decisions/0011-repositorio-publico-no-github.md)
