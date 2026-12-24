@@ -10,12 +10,12 @@ A permissão de acesso da VPN é aplicada no hub, pelo nftables. A configuraçã
 ## Requisitos
 
 - RF-01: uma **equipe** recebe acesso a zero ou mais **grupos de sites**. Uma pessoa pertence a exatamente uma equipe. Um site pode pertencer a vários grupos.
-- RF-02: um dispositivo alcança um site se, e somente se: o dispositivo está ativo; a pessoa está ativa e dentro da validade; a equipe da pessoa tem acesso a algum grupo que contém o site; o site está ativo.
+- RF-02: um dispositivo alcança um site se, e somente se: o dispositivo está `ativo`; a pessoa está `ativa` e dentro da validade; a equipe da pessoa tem acesso a algum grupo que contém o site; o site não está `desativado` (está `pendente` ou `ativo`). O site `pendente` conta porque já entra no estado desejado (spec 003); enquanto ele não faz o primeiro handshake, a permissão existe mas não há túnel por onde o tráfego passe.
 - RF-03: a permissão vale para todos os blocos efetivos das redes de gerência do site e para o IP de túnel do Mikrotik, em qualquer protocolo e porta.
 - RF-04: tudo o que não é permitido por RF-02 é descartado. Em particular: site → dispositivo (exceto resposta), site → site, dispositivo → dispositivo, qualquer coisa → internet pelo hub.
 - RF-05: o conjunto de regras é gerado por inteiro a partir do banco e carregado de forma atômica (uma única transação do nftables). Nunca se edita regra por regra.
 - RF-06: o firewall também protege o próprio hub (cadeia de entrada), conforme a tabela "Entrada no hub".
-- RF-07: validade vencida de uma pessoa tira o acesso no ciclo seguinte do reconciliador (até 60 segundos) e gera registro de auditoria `acesso expirado`.
+- RF-07: validade vencida de uma pessoa tira o acesso no ciclo seguinte do reconciliador (até 60 segundos) e gera um registro de auditoria `acesso expirado` (ação gravada como `access_expired`; autor: o sistema; spec 008, RF-23).
 - RF-08: o painel mostra, para qualquer pessoa, a lista efetiva de sites que ela alcança e por qual equipe e grupo (explicação da permissão).
 - RNF-01: revogar um dispositivo ou uma pessoa tira o acesso em até 5 segundos, incluindo conexões já estabelecidas.
 - RNF-02: carregar o conjunto de regras para 50 sites e 30 dispositivos leva menos de 500 ms.
@@ -84,6 +84,7 @@ Ao remover um elemento de `perm`, as conexões já rastreadas continuariam passa
 
 - Interfaces em `internal/core/`: `FirewallController` (`Apply(ruleset)`, `Validate(ruleset)`), `PermissionResolver` (resolve dispositivo → blocos permitidos, e explica o caminho).
 - Banco: `teams`, `team_site_groups`, `site_groups`, `site_group_members`, `allowed_ips` em [database/sqlite/](../database/sqlite/README.md).
+- Os estados entre crases (`ativo`, `ativa`, `pendente`, `desativado`) são rótulos de tela; os valores gravados, em inglês, estão na spec 003 ("Valores gravados"). Os nomes de ação da auditoria seguem a spec 008 (RF-23).
 - Arquivos de referência: `internal/firewall/testdata/*.nft`.
 
 ## Dados
@@ -92,7 +93,7 @@ Ao remover um elemento de `perm`, as conexões já rastreadas continuariam passa
 - Cópia da lista de IPs para o reinício da máquina: `/var/lib/cxnetvpn/boot.nft`, regravada a cada mudança.
 
 ## Critérios de aceite
-- [ ] Teste de unidade: `PermissionResolver` cobre os casos — pessoa em equipe sem grupos; site em dois grupos; pessoa suspensa; validade vencida; site desativado.
+- [ ] Teste de unidade: `PermissionResolver` cobre os casos — pessoa em equipe sem grupos; site em dois grupos; pessoa suspensa; validade vencida; site desativado (não alcança); site pendente (alcança).
 - [ ] Teste com arquivo de referência: o conjunto de regras gerado para um cenário fixo é idêntico ao esperado.
 - [ ] Teste de rede simulada: dispositivo com permissão alcança o equipamento do site A e não alcança o do site B.
 - [ ] Teste de rede simulada: equipamento atrás do site A não consegue iniciar conexão para o dispositivo nem para o site B.
