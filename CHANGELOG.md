@@ -12,6 +12,7 @@ Resumo compactado; o detalhe das decisões fica em `specs/decisions/`.
 - Repositório Git público no GitHub: `main` protegido, só squash merge, Dependabot e varredura de segredos; README e `.gitignore` revisado (task 002).
 - GitHub com menos superfície para terceiros: Issues e Projects desativados, interação só de colaboradores (renovar até 2027-06-24), só ações do GitHub fixadas por SHA; configuração completa em `docs/operacao/repositorio-github.md` (task 010).
 - Módulo Go e contrato entre rede e painel em `internal/core/`: tipos de domínio, estado desejado, interfaces, chave privada que não se revela em log nem em serialização, e teste de arquitetura da fronteira (task 003).
+- Verificação em dois níveis (`make verify-quick` e `make verify-full`), `Makefile`, `.golangci.yml`, hook de pre-commit com `gitleaks` e o nível rápido, e testes dos próprios scripts (task 005).
 
 ### Decidido
 - Hub WireGuard único em VPS Oracle; Mikrotiks (RouterOS 7) como clientes.

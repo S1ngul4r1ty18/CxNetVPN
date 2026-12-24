@@ -1,0 +1,26 @@
+# Análise estática (specs/011-verificacao-e-ci.md, RF-20). Formato do golangci-lint 2.x.
+version: "2"
+
+run:
+  # Analisa também os testes de rede simulada.
+  build-tags:
+    - netns
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - errcheck
+    - gocritic
+    - gosec
+    - govet
+    - ineffassign
+    - noctx
+    - sqlclosecheck
+    - staticcheck
+    - unused
+
+issues:
+  # Mostra todos os achados; o padrão corta a lista.
+  max-issues-per-linter: 0
+  max-same-issues: 0
