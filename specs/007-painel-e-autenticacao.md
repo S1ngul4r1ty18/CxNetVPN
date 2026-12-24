@@ -67,6 +67,12 @@ Modelo de ameaça resumido: o atacante é (a) alguém na internet tentando entra
 - RF-30: páginas geradas no servidor, com HTMX para atualizar trechos (conectados, estado do site após colar o script, resultado do teste de alcance) sem recarregar.
 - RF-31: telas: entrar; painel inicial (resumo: sites conectados e offline, pessoas conectadas, alertas abertos, pendências); sites; grupos; pessoas; equipes; conectados; histórico; alertas; auditoria; lista de IPs; minha conta; sobre (versão, saúde).
 - RF-32: utilizável em celular (largura a partir de 360 px) e por teclado; contraste mínimo AA.
+- RF-33: o painel se apresenta com um **nome de exibição** configurável, mostrado em três lugares: o título de todas as páginas (`<title>`), a tela de entrar e o cabeçalho das páginas com sessão.
+  - O valor vem do campo `display_name` da seção `[web]` do `config.toml`. Ausente ou vazio, vale `CxNetVPN`.
+  - É texto puro de até 60 caracteres (contados em caracteres Unicode, não em bytes), sem caractere de controle (o que inclui quebra de linha e tabulação); os espaços das pontas são descartados. Valor fora dessas regras impede o serviço de iniciar, com erro que aponta o campo.
+  - Sai sempre pelo escape automático (RF-25).
+  - O nome real do provedor não é fixo no código nem escrito em arquivo versionado, teste ou exemplo (spec 002, "Dados reais"): existe só no `config.toml` da VPS (spec 010, RF-25).
+  - Fora desses três lugares e do prefixo das mensagens de alerta (spec 008, RF-28), o sistema se identifica pelo nome neutro `CxNetVPN`: certificados, `/healthz`, emissor do TOTP, nomes de arquivo gerados e o comentário que marca os itens do script RouterOS (spec 005).
 
 ### Não funcionais
 - RNF-01: TLS 1.2 no mínimo.
@@ -99,7 +105,7 @@ São registrados em auditoria (spec 008), com IP e navegador, sem nenhum segredo
 - `GET /healthz`: sem login, sujeito à lista de IPs (spec 010).
 - Interfaces em `internal/core/`: `Authenticator`, `SessionStore`, `RoleChecker`.
 - Banco: `people` (papel, resumo da senha, segredo TOTP cifrado), `sessions`, `recovery_codes`, `login_attempts`, `allowed_ips` em [database/sqlite/](../database/sqlite/README.md).
-- Configuração (`config.toml`, seção `[web]`): `tls_mode` (`acme` ou `proprio`), `domain`, `listen`, `session_idle`, `session_max`.
+- Configuração (`config.toml`, seção `[web]`): `tls_mode` (`acme` ou `proprio`), `domain`, `listen`, `session_idle`, `session_max`, `display_name` (opcional; RF-33).
 
 ## Dados
 
@@ -118,12 +124,13 @@ São registrados em auditoria (spec 008), com IP e navegador, sem nenhum segredo
 - [ ] Teste: a página de configuração de dispositivo não pode ser reaberta por GET nem por reenvio.
 - [ ] Teste: requisição com `X-Forwarded-For` de IP autorizado, vinda de IP não autorizado, é recusada.
 - [ ] Teste de ponta a ponta: primeiro login completo (senha provisória → nova senha → TOTP → códigos de recuperação → painel).
+- [ ] Teste: com `display_name` fictício (`Provedor Exemplo - VPN de Gerência`), o título, a tela de entrar e o cabeçalho mostram esse valor; sem o campo, mostram `CxNetVPN`; um valor contendo `<b>` sai escapado; um valor de 60 caracteres acentuados é aceito, e um de 61 caracteres ou com quebra de linha impede a carga da configuração.
 
 ## Fora de escopo
 - Login por provedor externo (Google, Microsoft), WebAuthn.
 - Recuperação de senha por e-mail (não há envio de e-mail no sistema).
 - API para integrações.
-- Tema escuro e personalização visual.
+- Tema escuro e personalização visual (logotipo, cores). A única personalização é o nome de exibição de RF-33.
 
 ## Decisões relacionadas
 - [0001 — Decisões iniciais](decisions/0001-decisoes-iniciais.md)

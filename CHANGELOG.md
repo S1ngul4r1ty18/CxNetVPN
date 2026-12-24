@@ -15,6 +15,7 @@ Resumo compactado; o detalhe das decisões fica em `specs/decisions/`.
 - Hub WireGuard único em VPS Oracle; Mikrotiks (RouterOS 7) como clientes.
 - Monólito Go + SQLite, páginas no servidor com HTMX, serviço systemd.
 - Painel HTTPS com lista de IPs, senha + TOTP, papéis Admin e Operador.
+- Nome de exibição do painel configurável (`display_name`), mostrado na tela e no início dos alertas; o nome real do provedor fica só na configuração da VPS, nunca no Git (specs 007, 008 e 010; task 012).
 - Chaves privadas geradas pelo painel, exibidas uma vez, nunca guardadas.
 - Backup diário cifrado, buscado por servidor do provedor.
 - Verificação em dois níveis; merge automático por agentes com portão de fase.
