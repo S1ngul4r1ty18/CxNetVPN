@@ -1,0 +1,3 @@
+# Só o campo sem valor padrão.
+[vpn]
+public_endpoint = "vpn.example.net"
