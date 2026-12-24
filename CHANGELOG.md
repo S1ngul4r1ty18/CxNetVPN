@@ -9,7 +9,7 @@ Resumo compactado; o detalhe das decisões fica em `specs/decisions/`.
 - Specs iniciais (000 a 011), plano de fases e ADRs 0001 a 0010.
 - Regras de trabalho dos agentes (AGENTS.md) e cinco papéis em `.claude/agents/`.
 - Ambiente de desenvolvimento: Go 1.27.5, WireGuard, lint e ferramentas; roteiro em `docs/operacao/` (task 001).
-- Repositório Git com `main`, README e `.gitignore` revisado (task 002).
+- Repositório Git público no GitHub: `main` protegido, só squash merge, Dependabot e varredura de segredos; README e `.gitignore` revisado (task 002).
 
 ### Decidido
 - Hub WireGuard único em VPS Oracle; Mikrotiks (RouterOS 7) como clientes.

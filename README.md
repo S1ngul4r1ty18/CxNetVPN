@@ -4,7 +4,7 @@ Acesso de gerência fora da banda para um provedor de internet.
 
 Um hub WireGuard em uma VPS externa mantém os Mikrotiks (RouterOS 7) dos PoPs e das cidades conectados o tempo todo, por um link independente da fibra própria. A equipe interna e a consultoria de NOC entram pelo hub e alcançam as redes de gerência de cada site, mesmo com a fibra rompida. Um painel web cadastra sites e pessoas, gera scripts e configurações, aplica permissões, alerta quedas e guarda o histórico.
 
-Software de uso interno, de código fechado.
+O repositório é público, mas não concede licença de uso: o software é de uso interno do provedor e todos os direitos são reservados.
 
 ## Estado
 
