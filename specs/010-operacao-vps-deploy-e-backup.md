@@ -30,6 +30,7 @@ Agentes só executam comandos na VPS com confirmação do humano a cada execuç�
 - RF-05: segredos em arquivos separados, `0600`, dono `cxnetvpn`: `hub.key` (chave privada do hub), `app.key` (cifra o TOTP), `ca.key` (autoridade interna), `secrets.toml` (token do Telegram).
 - RF-06: o serviço recusa iniciar se algum arquivo de segredo tiver permissão mais aberta que `0600`.
 - RF-07: nenhum segredo vai para o Git, para log ou para variável de ambiente visível a outros processos.
+- RF-25: o `config.example.toml` traz o campo `display_name` da seção `[web]` (spec 007, RF-33) com o valor fictício `Provedor Exemplo - VPN de Gerência`. O nome real do provedor nunca entra no repositório, em teste, exemplo, commit ou PR (spec 002, "Dados reais"): é preenchido pelo humano diretamente no `/etc/cxnetvpn/config.toml` da VPS, e agentes não o escrevem.
 
 ### Deploy
 - RF-08: o GitHub Actions publica, para cada tag `vX.Y.Z`, o binário `linux/amd64` e o arquivo de somas SHA-256 (spec 011).
@@ -111,6 +112,7 @@ A Oracle pode recuperar instâncias gratuitas ociosas ou encerrar contas gratuit
 ## Critérios de aceite
 - [ ] Teste: `provision.sh` rodado duas vezes em um container Ubuntu 24.04 termina sem erro e sem diferença na segunda execução.
 - [ ] Teste: o serviço recusa iniciar com `hub.key` em `0644`.
+- [ ] Teste: o `config.example.toml` passa na validação da configuração e o seu `display_name` é exatamente `Provedor Exemplo - VPN de Gerência`.
 - [ ] Teste automatizado no nível completo: gerar backup, restaurar em diretório limpo com a chave de teste, comparar banco e segredos.
 - [ ] Teste: restaurar com chave errada falha sem efeitos.
 - [ ] Teste: `deploy.sh` contra um alvo simulado com binário que não fica saudável volta para a versão anterior e restaura o banco.
