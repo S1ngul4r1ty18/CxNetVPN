@@ -40,6 +40,7 @@ Entrevista de início do projeto, conduzida em 2026-12-24. Este registro agrupa 
 - Papéis: Admin (gerencia tudo) e Operador (consulta e teste de alcance). Quem só usa a VPN não entra no painel.
 - Primeiro Admin, lista de IPs e redefinição de TOTP por comando na VPS.
 - Páginas geradas no servidor com HTMX; sem aplicação de frontend separada.
+- Acrescentado em 2026-12-24, depois da entrevista: o painel se apresenta com um nome de exibição que identifica o provedor, lido da configuração da VPS (`display_name`) e mostrado na tela do painel e no início das mensagens de alerta. Repositório, módulo, binário e specs seguem com o nome neutro `CxNetVPN`; o nome real nunca é escrito no Git (specs 007, 008 e 010).
 
 ### Monitoramento
 - Alerta de site offline após 5 minutos sem túnel, e alerta de retorno, por Telegram.

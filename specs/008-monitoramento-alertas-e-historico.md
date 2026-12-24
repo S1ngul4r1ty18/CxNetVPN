@@ -33,6 +33,7 @@ O CxNetVPN não substitui o monitoramento do NOC: alerta só a queda do túnel d
 - RF-15: o envio ao Telegram usa fila persistente. Em falha, tenta de novo com espera crescente (1, 2, 4, 8, 16, 30 minutos, depois a cada 30). Após 24 horas sem sucesso, marca `falhou`. Mensagens pendentes aparecem no painel inicial.
 - RF-16: as mensagens não contêm endereços IP públicos nem segredos; trazem nome do site, horário e duração.
 - RF-17: Admin pode colocar um site em **manutenção** por um período (até 7 dias), durante o qual ele não gera alertas.
+- RF-28: toda mensagem enviada ao Telegram começa pelo nome de exibição do painel (spec 007, RF-33) entre colchetes, seguido de um espaço e do texto do alerta, para o NOC saber de qual sistema ela veio. Exemplo com valor fictício: `[Provedor Exemplo - VPN de Gerência] Site offline: ...`. Sem `display_name` configurado, o prefixo é `[CxNetVPN]`. A mensagem agrupada de RF-10 leva o prefixo uma única vez. O prefixo é acrescentado no momento do envio, a partir da configuração, e não é gravado com o alerta; se o envio usar formatação do Telegram, o nome é escapado para ela.
 
 ### Teste de alcance
 - RF-18: Operador ou Admin dispara o teste por site (todos os equipamentos) ou por equipamento. O hub envia 3 ecos ICMP por equipamento, com 2 segundos de espera cada, até 20 equipamentos em paralelo.
@@ -80,7 +81,7 @@ O CxNetVPN não substitui o monitoramento do NOC: alerta só a queda do túnel d
 - Telas (papel mínimo): conectados, histórico, alertas, teste de alcance (Operador); auditoria, manutenção de site (Admin).
 - Interfaces em `internal/core/`: `TunnelStateReader`, `ConnectionRecorder`, `AlertSink`, `Pinger`, `AuditLogger`.
 - Integração: Bot API do Telegram, método `sendMessage`, por HTTPS, com tempo limite de 10 segundos.
-- Configuração (`config.toml`, seção `[alerts]`): `offline_after`, `telegram_chat_id`; o token do bot fica em `/etc/cxnetvpn/secrets.toml`.
+- Configuração (`config.toml`, seção `[alerts]`): `offline_after`, `telegram_chat_id`; o token do bot fica em `/etc/cxnetvpn/secrets.toml`. O prefixo das mensagens (RF-28) vem de `display_name`, da seção `[web]` (spec 007).
 - Banco: `connections`, `connection_events`, `alerts`, `audit_log`, `equipment_checks` em [database/sqlite/](../database/sqlite/README.md).
 
 ## Dados
@@ -94,6 +95,7 @@ O CxNetVPN não substitui o monitoramento do NOC: alerta só a queda do túnel d
 - [ ] Teste de unidade: nenhum alerta nos primeiros 5 minutos após iniciar.
 - [ ] Teste de unidade: site com 4 quedas em 1 hora gera um alerta de instabilidade, não oito mensagens.
 - [ ] Teste: com o Telegram simulado fora do ar, o alerta fica pendente, é reenviado na volta e não se duplica.
+- [ ] Teste: com `display_name` fictício (`Provedor Exemplo - VPN de Gerência`), a mensagem recebida pelo Telegram simulado começa por `[Provedor Exemplo - VPN de Gerência] `; sem o campo, por `[CxNetVPN] `; a mensagem agrupada traz o prefixo uma única vez.
 - [ ] Teste: a requisição de teste de alcance com identificador de equipamento inexistente ou de outro site é recusada; não existe parâmetro de endereço.
 - [ ] Teste: segundo teste de alcance do mesmo site em menos de 10 segundos é recusado.
 - [ ] Teste: a rotina de retenção apaga só o que tem mais de 12 meses.
