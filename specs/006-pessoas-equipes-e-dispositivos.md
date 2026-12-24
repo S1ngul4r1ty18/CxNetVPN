@@ -23,6 +23,7 @@ Até 10 pessoas, da equipe interna e da consultoria de NOC, usam a VPN. Cada pes
 - RNF-01: revogação e suspensão surtem efeito em até 5 segundos (spec 004).
 - RNF-02: nomes de pessoa, equipe e dispositivo: até 64 caracteres, mesma lista de caracteres permitidos dos sites (spec 005).
 - RNF-03: a página que exibe a configuração com a chave é servida com `Cache-Control: no-store`; a chave privada não aparece em log, auditoria ou banco.
+- RNF-04: o endereço público do hub (`public_endpoint`) é o único texto livre da configuração de dispositivo. O gerador confere, antes de escrever, que ele atende ao formato da spec 003 ("Endereço público do hub") e devolve erro, sem gerar configuração nem QR, se não atender. O gerador não confia que a configuração do hub já validou o valor (ameaça A7).
 
 ## Comportamento
 
@@ -44,6 +45,7 @@ PersistentKeepalive = 25
 - **Só as redes de gerência permitidas passam pela VPN.** A internet da pessoa segue pelo caminho normal. Não se configura DNS.
 - Os blocos em `AllowedIPs` são agregados quando possível, para manter a lista curta.
 - Um dispositivo de pessoa sem nenhum site permitido recebe só o IP do hub.
+- Em `Endpoint`, o endereço é o `public_endpoint` e a porta é o `listen_port` do hub (spec 003). Endereço IPv6 vai entre colchetes, como o formato do WireGuard exige.
 
 ### Fluxo de inclusão de uma pessoa
 
@@ -79,17 +81,19 @@ Mudar os grupos de uma equipe, os sites de um grupo ou a equipe de uma pessoa al
 - Interface em `internal/core/`: `ClientConfigGenerator` (`Generate(DeviceConfigInput) (texto, QR PNG, error)`).
 - Arquivos de referência: `internal/clientconf/testdata/*.conf`, com dados fictícios.
 - Banco: `teams`, `team_site_groups`, `people`, `devices` em [database/sqlite/](../database/sqlite/README.md).
+- Os estados e papéis entre crases são rótulos de tela. No banco e no código vale o valor em inglês das constantes de `internal/core` (convenção na spec 003, "Valores gravados"): pessoa `ativa` = `active`, `suspensa` = `suspended`; dispositivo `ativo` = `active`, `revogado` = `revoked`; papel `nenhum` = `none`, `operador` = `operator`, `admin` = `admin`. "Vencida" não é estado gravado: é derivado da validade.
 
 ## Dados
 
 - Dados pessoais: nome, e-mail e, opcionalmente, observação. Base legal: execução do trabalho e segurança da rede. Remoção a pedido conforme RF-07.
-- Dispositivo revogado: mantido por 12 meses para o histórico; depois, expurgado.
+- Dispositivo revogado: mantido por 12 meses para o histórico; depois, expurgado. O IP de túnel dele fica em quarentena por 12 meses contados da revogação, não do expurgo (spec 003, "Plano de endereços").
 - Chave privada do dispositivo: nunca gravada.
 
 ## Critérios de aceite
 - [ ] Teste com arquivo de referência: configuração de dispositivo com dois sites permitidos, um `direto` e um `traduzido`.
 - [ ] Teste: a configuração sem chave é idêntica à completa, exceto pela linha da chave.
 - [ ] Teste: a chave privada gerada não aparece em log, banco ou auditoria.
+- [ ] Teste de unidade: com endereço público do hub contendo espaço, aspas, quebra de linha, porta junto ou zona de IPv6, o gerador devolve erro, sem texto e sem QR; com `2001:db8::10`, a linha sai como `Endpoint = [2001:db8::10]:<porta>`.
 - [ ] Teste: o quarto dispositivo é recusado; remover ou suspender o último Admin é recusado.
 - [ ] Teste: ampliar o acesso de uma equipe marca os dispositivos afetados como desatualizados; reduzir não marca.
 - [ ] Teste: remover uma pessoa apaga nome e e-mail e preserva o histórico com identificador neutro.

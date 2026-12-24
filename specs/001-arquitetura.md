@@ -58,7 +58,7 @@ Tudo roda em uma única máquina. Não há mensageria, cache, API pública nem D
 - **Reconciliação idempotente.** Aplicar o estado desejado duas vezes dá o mesmo resultado. O reconciliador roda a cada mudança no banco e a cada 60 segundos (para validade vencida e autocorreção).
 - **Negar por padrão.** Sem regra explícita, não passa: no firewall, nas rotas do painel e nas permissões.
 - **Túneis sobrevivem ao processo.** A interface WireGuard vive no kernel. Parar, reiniciar ou atualizar o `cxnetvpn` não a remove nem altera pares inalterados.
-- **Fronteira entre rede e painel.** Os pacotes de rede não conhecem HTTP nem SQL; os do painel não chamam o kernel. Ambos conversam pelos tipos e interfaces de `internal/core/`.
+- **Fronteira entre rede e painel.** Os pacotes de rede não conhecem HTTP nem SQL; os do painel não chamam o kernel. Ambos conversam pelos tipos e interfaces de `internal/core/`. A regra exata, que o teste de arquitetura confere, está em "Fronteira entre os lados".
 
 ## Estrutura de pacotes
 
@@ -85,6 +85,25 @@ test/netns/           testes de rede simulada em network namespaces
 deploy/               unidade systemd, provisionamento, scripts remotos
 scripts/              verify.sh, deploy.sh e utilitários
 ```
+
+### Fronteira entre os lados
+
+Cada pasta com código Go pertence a uma classe. A tabela diz o que cada classe não pode importar.
+
+| Classe | Pastas | Não importa |
+|---|---|---|
+| Rede | `internal/ipam`, `internal/wg`, `internal/firewall`, `internal/reconcile`, `internal/routeros`, `internal/clientconf`, `internal/monitor`, `internal/netcheck` | nenhum pacote do painel; `net/http`; `database/sql`; `modernc.org/sqlite` |
+| Painel | `internal/config`, `internal/store`, `internal/auth`, `internal/web`, `internal/alert`, `internal/audit`, `internal/backup`; `database/sqlite` (o código Go que houver ali) | nenhum pacote de rede; `github.com/vishvananda/netlink`; qualquer pacote sob `golang.zx2c4.com/wireguard` (o que inclui `wgctrl`) |
+| Contrato | `internal/core` | nada de fora da biblioteca padrão; da biblioteca padrão, nem `net/http` nem `database/sql` |
+| Composição | `cmd/cxnetvpn`, `test/netns` | sem restrição: é onde os dois lados são ligados e exercitados juntos |
+
+- A proibição de um pacote vale também para os subpacotes dele (`net/http/httptest`, `database/sql/driver`, `internal/web/...`).
+- Vale para todos os arquivos Go das pastas de cada lado, inclusive os de teste e os de subpastas.
+- **Alcance indireto.** Um pacote de um lado também não pode importar um pacote do projeto que esteja fora dos dois lados (um utilitário em `test/`, por exemplo) se, por ele, chegar a um import proibido para o seu lado. Nos pacotes do caminho contam só os arquivos que não são de teste, porque são os que entram na compilação de quem importa. A conferência olha o código do projeto; não entra em bibliotecas externas.
+- `internal/core` é conferido à parte, pela linha "Contrato": como os dois lados o importam, ele não pode trazer o que é proibido a um deles.
+- Tudo o que existe em `internal/` é de rede, do painel ou é `core`. Pasta nova ou arquivo Go solto em `internal/` faz o teste falhar até ser classificado nesta tabela.
+- Consequência prática: um lado só recebe do outro o que passa por `internal/core`. Quem liga cada implementação à sua interface é `cmd/cxnetvpn`. Um pacote de rede não lê `internal/config`: recebe os valores por parâmetro. Um pacote do painel não chama `internal/ipam` nem `internal/routeros`: usa `core.Allocator` e `core.ScriptGenerator`.
+- O teste confere imports. "Chamar o kernel" por outro caminho (executar um comando, chamada de sistema direta) em pacote do painel não é pego por ele: é conferência do revisor.
 
 ## Dados
 
@@ -203,7 +222,7 @@ Incluir uma dependência fora desta tabela exige aprovação do Arquiteto e atua
 O repositório é público (ADR 0011). Por isso A9 vale como princípio: uma defesa que só funciona enquanto o atacante não conhece o desenho não conta como defesa.
 
 ## Critérios de aceite
-- [ ] Nenhum pacote de rede importa `internal/web`, `internal/store` ou `net/http`; nenhum pacote do painel importa `internal/wg`, `internal/firewall` ou `netlink` (verificado por teste de arquitetura).
+- [ ] O teste de arquitetura de `internal/core` falha quando a tabela de "Fronteira entre os lados" é violada: import direto proibido a um lado; alcance indireto por pacote do projeto fora dos dois lados; `internal/core` importando algo de fora da biblioteca padrão, `net/http` ou `database/sql`; pasta ou arquivo Go não classificado em `internal/`. O teste prova cada uma dessas regras contra uma árvore de pacotes de mentira, para não passar em vazio enquanto os pacotes não existem.
 - [ ] O processo em regime, com 50 sites e 30 dispositivos simulados, usa menos de 150 MB de RAM.
 - [ ] Reiniciar o serviço não altera o instante do último handshake de nenhum par.
 

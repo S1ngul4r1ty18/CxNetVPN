@@ -41,6 +41,7 @@ Entrevista de início do projeto, conduzida em 2026-12-24. Este registro agrupa 
 - Primeiro Admin, lista de IPs e redefinição de TOTP por comando na VPS.
 - Páginas geradas no servidor com HTMX; sem aplicação de frontend separada.
 - Acrescentado em 2026-12-24, depois da entrevista: o painel se apresenta com um nome de exibição que identifica o provedor, lido da configuração da VPS (`display_name`) e mostrado na tela do painel e no início das mensagens de alerta. Repositório, módulo, binário e specs seguem com o nome neutro `CxNetVPN`; o nome real nunca é escrito no Git (specs 007, 008 e 010).
+  - O que o responsável decidiu foi isto: o nome aparece na tela do painel e no início dos alertas, e fica fora do Git. A lista de onde o nome de exibição **não** aparece (spec 007, RF-33: certificados, `/healthz`, emissor do TOTP, nomes de arquivo gerados, comentário do script RouterOS) não é fala dele: foi derivada pelo arquiteto dessa regra. O responsável foi informado de que o emissor do TOTP ficou com o nome neutro e manteve assim. Qualquer item dessa lista, o emissor do TOTP em especial, pode ser revisto a pedido dele por mudança da spec 007, sem nova ADR.
 
 ### Monitoramento
 - Alerta de site offline após 5 minutos sem túnel, e alerta de retorno, por Telegram.

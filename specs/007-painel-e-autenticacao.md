@@ -25,7 +25,7 @@ Modelo de ameaça resumido: o atacante é (a) alguém na internet tentando entra
 - RF-09: senha com no mínimo 12 caracteres, sem regras de composição, recusando as senhas de uma lista embutida das 10 mil mais comuns e as que contenham o e-mail ou o nome da pessoa.
 - RF-10: limite de tentativas: 5 por minuto por IP de origem; 10 falhas em 15 minutos bloqueiam a conta por 15 minutos, dobrando a cada novo bloqueio até 1 hora. Cada bloqueio gera alerta no Telegram e registro de auditoria.
 - RF-11: a resposta a uma falha de login é a mesma para e-mail inexistente, senha errada, conta sem papel e conta bloqueada, e leva o mesmo tempo (cálculo de senha sempre executado).
-- RF-12: trocar a senha, redefinir o TOTP, mudar o papel ou suspender a pessoa encerra todas as sessões dela.
+- RF-12: trocar a senha, redefinir o TOTP, mudar o papel ou suspender a pessoa encerra **todas** as sessões dela, sem exceção para a sessão em que a ação foi feita: quem troca a própria senha ou redefine o próprio TOTP entra de novo em seguida.
 - RF-13: Admin pode redefinir senha e TOTP de outra pessoa (gera senha provisória; ação auditada). Ninguém redefine o próprio TOTP sem informar um código atual ou um código de recuperação. Último recurso: CLI na VPS.
 - RF-14: ações sensíveis pedem a senha de novo se a última confirmação tiver mais de 15 minutos: mudar papel, redefinir credenciais de outra pessoa, editar a lista de IPs, remover site ou pessoa, gerar novo script de site.
 
@@ -68,11 +68,16 @@ Modelo de ameaça resumido: o atacante é (a) alguém na internet tentando entra
 - RF-31: telas: entrar; painel inicial (resumo: sites conectados e offline, pessoas conectadas, alertas abertos, pendências); sites; grupos; pessoas; equipes; conectados; histórico; alertas; auditoria; lista de IPs; minha conta; sobre (versão, saúde).
 - RF-32: utilizável em celular (largura a partir de 360 px) e por teclado; contraste mínimo AA.
 - RF-33: o painel se apresenta com um **nome de exibição** configurável, mostrado em três lugares: o título de todas as páginas (`<title>`), a tela de entrar e o cabeçalho das páginas com sessão.
-  - O valor vem do campo `display_name` da seção `[web]` do `config.toml`. Ausente ou vazio, vale `CxNetVPN`.
-  - É texto puro de até 60 caracteres (contados em caracteres Unicode, não em bytes), sem caractere de controle (o que inclui quebra de linha e tabulação); os espaços das pontas são descartados. Valor fora dessas regras impede o serviço de iniciar, com erro que aponta o campo.
+  - O valor vem do campo `display_name` da seção `[web]` do `config.toml`. É texto puro, validado nesta ordem:
+    1. os espaços em branco das pontas são descartados;
+    2. se o campo está ausente, vazio ou só tinha espaços, vale `CxNetVPN`;
+    3. o que sobrou tem no máximo 60 pontos de código Unicode (não bytes);
+    4. o que sobrou só tem caracteres imprimíveis: letras, marcas de acento, números, pontuação, símbolos e o espaço comum (U+0020). Ficam de fora os caracteres de controle (quebra de linha e tabulação inclusive), os separadores de linha e de parágrafo do Unicode (U+2028 e U+2029), os caracteres de formatação (inversão de direção, como U+202E; largura zero, como U+200B) e os demais espaços (como o espaço sem quebra, U+00A0).
+  - Valor que fere a regra 3 ou a 4 impede o serviço de iniciar, com erro que aponta o campo.
   - Sai sempre pelo escape automático (RF-25).
   - O nome real do provedor não é fixo no código nem escrito em arquivo versionado, teste ou exemplo (spec 002, "Dados reais"): existe só no `config.toml` da VPS (spec 010, RF-25).
   - Fora desses três lugares e do prefixo das mensagens de alerta (spec 008, RF-28), o sistema se identifica pelo nome neutro `CxNetVPN`: certificados, `/healthz`, emissor do TOTP, nomes de arquivo gerados e o comentário que marca os itens do script RouterOS (spec 005).
+  - Essa lista de onde o nome de exibição não aparece foi derivada pelo arquiteto; o responsável decidiu só onde o nome aparece (ADR 0001). Ele foi informado de que o emissor do TOTP ficou com o nome neutro e manteve assim. Consequência: no aplicativo de autenticação, a conta aparece como `CxNetVPN`. O emissor pode passar a usar o nome de exibição a pedido do responsável, por mudança desta spec.
 
 ### Não funcionais
 - RNF-01: TLS 1.2 no mínimo.
@@ -90,14 +95,19 @@ Modelo de ameaça resumido: o atacante é (a) alguém na internet tentando entra
 | Origem fora da lista de IPs (aplicação) | Conexão encerrada sem resposta de conteúdo; contador no log |
 | Sessão expirada em requisição HTMX | Resposta que instrui o HTMX a redirecionar para a tela de entrar |
 | Token anti-CSRF ausente ou inválido | 403 genérico; registro no log |
-| Operador chamando rota de Admin | 403 genérico; registro de auditoria `acesso negado` |
+| Operador chamando rota de Admin | 403 genérico; registro de auditoria `acesso negado` (ação gravada como `access_denied`), tendo a pessoa da sessão como autora |
+| Requisição sem sessão válida a rota que exige papel | Redireciona para a tela de entrar. Não é `acesso negado` e não gera registro de auditoria, porque não há pessoa identificada; fica só o registro no log |
 | Relógio do aparelho da pessoa fora de sincronia | TOTP falha; a tela orienta a conferir a hora do aparelho |
 | Todos os códigos de recuperação usados | Aviso no painel para gerar novos |
 | Renovação do certificado falhando | Aviso no painel e no `/healthz` com 14 dias de antecedência |
 
 ### Registro de segurança
 
-São registrados em auditoria (spec 008), com IP e navegador, sem nenhum segredo: login com sucesso, falha de login, bloqueio, saída, troca de senha, cadastro e redefinição de TOTP, uso de código de recuperação, acesso negado, confirmação de senha em ação sensível.
+São registrados em auditoria (spec 008, RF-23), com o IP de origem e sem nenhum segredo: login com sucesso, falha de login, bloqueio, saída, troca de senha, cadastro e redefinição de TOTP, uso de código de recuperação, acesso negado, confirmação de senha em ação sensível.
+
+- O navegador (`User-Agent`) não vai para a auditoria: fica só na sessão (RF-18), enquanto ela existir.
+- Autor do registro: a pessoa, quando há sessão ou quando o login acabou de ser concluído (login com sucesso, uso de código de recuperação). Na falha de login (senha ou código errado, e-mail inexistente, conta sem papel) e no bloqueio, ninguém está autenticado: o autor é o sistema, o alvo é a conta quando o e-mail informado existe, e o e-mail digitado não é gravado (spec 008, RF-23).
+- Acesso negado só é registrado quando há sessão (linha "Operador chamando rota de Admin" da tabela acima).
 
 ## Interfaces e contratos
 
@@ -105,6 +115,7 @@ São registrados em auditoria (spec 008), com IP e navegador, sem nenhum segredo
 - `GET /healthz`: sem login, sujeito à lista de IPs (spec 010).
 - Interfaces em `internal/core/`: `Authenticator`, `SessionStore`, `RoleChecker`.
 - Banco: `people` (papel, resumo da senha, segredo TOTP cifrado), `sessions`, `recovery_codes`, `login_attempts`, `allowed_ips` em [database/sqlite/](../database/sqlite/README.md).
+- Os papéis e estados entre crases (`operador`, `admin`, `ativa`) são rótulos de tela; os valores gravados, em inglês, estão na spec 006 ("Interfaces e contratos"). Os valores de `tls_mode` (`acme`, `proprio`) são texto da configuração e valem como estão escritos.
 - Configuração (`config.toml`, seção `[web]`): `tls_mode` (`acme` ou `proprio`), `domain`, `listen`, `session_idle`, `session_max`, `display_name` (opcional; RF-33).
 
 ## Dados
@@ -118,13 +129,15 @@ São registrados em auditoria (spec 008), com IP e navegador, sem nenhum segredo
 - [ ] Teste: POST sem token anti-CSRF ou com `Origin` de outro site é recusado.
 - [ ] Teste: a 11ª falha em 15 minutos bloqueia a conta; a resposta e o tempo são iguais para e-mail inexistente e senha errada (diferença menor que 50 ms na média de 20 tentativas).
 - [ ] Teste: o mesmo código TOTP é recusado na segunda vez.
-- [ ] Teste: trocar a senha encerra as outras sessões da pessoa.
+- [ ] Teste: trocar a senha encerra todas as sessões da pessoa, inclusive a que fez a troca: a requisição seguinte com o cookie dessa sessão é redirecionada para entrar.
+- [ ] Teste: falha de login com e-mail inexistente e com senha errada geram registro de auditoria com autor `system`, IP de origem preenchido e sem o e-mail digitado; no segundo caso o alvo é a conta. Requisição sem sessão a uma rota de Admin não gera registro de auditoria.
 - [ ] Teste: todas as respostas têm os cabeçalhos de RF-23; nenhuma página contém script ou estilo embutido.
 - [ ] Teste: senha de 11 caracteres e senha da lista de comuns são recusadas.
 - [ ] Teste: a página de configuração de dispositivo não pode ser reaberta por GET nem por reenvio.
 - [ ] Teste: requisição com `X-Forwarded-For` de IP autorizado, vinda de IP não autorizado, é recusada.
 - [ ] Teste de ponta a ponta: primeiro login completo (senha provisória → nova senha → TOTP → códigos de recuperação → painel).
-- [ ] Teste: com `display_name` fictício (`Provedor Exemplo - VPN de Gerência`), o título, a tela de entrar e o cabeçalho mostram esse valor; sem o campo, mostram `CxNetVPN`; um valor contendo `<b>` sai escapado; um valor de 60 caracteres acentuados é aceito, e um de 61 caracteres ou com quebra de linha impede a carga da configuração.
+- [ ] Teste: com `display_name` fictício (`Provedor Exemplo - VPN de Gerência`), o título, a tela de entrar e o cabeçalho mostram esse valor; sem o campo, mostram `CxNetVPN`; um valor contendo `<b>` sai escapado; um valor só de espaços resulta em `CxNetVPN`; um valor de 60 pontos de código com acento, cercado de espaços, é aceito e mostrado sem os espaços das pontas; um de 61 pontos de código, ou com quebra de linha no meio, U+2028, U+202E ou U+200B, impede a carga da configuração.
+- [ ] Teste: com `display_name` fictício configurado, o emissor do TOTP (no endereço de cadastro que vira o QR) é `CxNetVPN`, e o valor configurado não aparece nesse endereço, na resposta do `/healthz` nem no script RouterOS gerado.
 
 ## Fora de escopo
 - Login por provedor externo (Google, Microsoft), WebAuthn.

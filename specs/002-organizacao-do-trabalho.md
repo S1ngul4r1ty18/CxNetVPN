@@ -63,7 +63,7 @@ O revisor usa modelo diferente do autor nos PRs dos implementadores e da infra. 
 ## Git e PR
 
 - **Modelo:** trunk-based. `main` sempre íntegro; ramos curtos por tarefa.
-- **Commits:** Conventional Commits em português, escopo = área (`rede`, `painel`, `infra`, `specs`). Exemplo: `fix(painel): bloqueia sessão após troca de senha (task 031)`.
+- **Commits:** Conventional Commits em português, escopo = área (`rede`, `painel`, `infra`, `specs`, `core`). O escopo `core` é para mudança no contrato `internal/core/`. Exemplo: `fix(painel): bloqueia sessão após troca de senha (task 031)`.
 - **PR:** um por tarefa, pequeno. Descrição com o que mudou, como foi testado e qual nível de verificação rodou.
 - **Repositório:** público no GitHub (ADR 0011). O `main` é protegido no servidor: só recebe mudança por PR, com histórico linear, sem push direto, sem push forçado e sem exclusão, inclusive para o administrador.
 - **Merge:** squash. Feito pelo próprio autor quando o CI está verde e o revisor aprovou (ADR 0009). A conta do GitHub é única, então a aprovação do revisor é um comentário, não uma aprovação formal do GitHub.
