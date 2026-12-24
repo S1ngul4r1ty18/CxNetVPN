@@ -70,9 +70,10 @@ Os agentes precisam de um retorno rápido a cada tarefa e de uma verificação c
 - RF-25: Dependabot semanal para módulos Go e ações do GitHub. Ações fixadas por resumo SHA do commit.
 - RF-26: o CI não tem segredo da VPS. Os fluxos usam o mínimo de permissões (`contents: read`; `contents: write` só no de release).
 - RF-27: `gitleaks` no CI para detectar segredo commitado, sobre todos os commits do PR e, no `main`, sobre o histórico completo.
-- RF-28: nenhum fluxo usa o gatilho `pull_request_target`. Os fluxos de PR usam `pull_request`, que roda o código do PR sem acesso a segredo e com token só de leitura.
+- RF-28: nenhum fluxo usa os gatilhos `pull_request_target`, `workflow_run`, `issue_comment` nem `issues`. Os fluxos de PR usam `pull_request`. Para PR de fork, o próprio GitHub roda esse gatilho sem segredo e com token só de leitura; para PR de ramo do próprio repositório, quem garante o mesmo são a RF-26 e a RF-29.
 - RF-29: nenhum segredo fica disponível a PR de fork. Os fluxos não usam segredo cadastrado no repositório, só o `GITHUB_TOKEN` automático; o `release.yml`, único com permissão de escrita, só dispara por tag `v*`, nunca por PR. No repositório, o token padrão dos fluxos é só de leitura, os fluxos não aprovam PR e fluxo disparado por colaborador externo só roda com aprovação.
 - RF-30: a saída dos fluxos é pública. Nenhum passo imprime variável de ambiente, configuração ou dado que não seja dos blocos de documentação.
+- RF-31: nenhum passo `run:` interpola `${{ github.event.* }}` nem `${{ github.head_ref }}`, que carregam texto controlado por terceiros (título e corpo de PR, nome de ramo). Quando o valor é necessário, entra por `env:` e o script usa a variável entre aspas.
 
 ### Não funcionais
 - RNF-01: o nível rápido termina em menos de 30 segundos para uma mudança em um pacote.
@@ -118,7 +119,8 @@ Não se aplica. Os testes usam apenas dados fictícios (spec 002).
 - [ ] O CI roda em PR e bloqueia o merge quando vermelho.
 - [ ] Uma tag `v0.0.1` de teste produz Release com binário e `SHA256SUMS`.
 - [ ] O hook de pre-commit impede um commit que acrescenta uma chave privada de teste, e o commit sem ela passa.
-- [ ] `grep -rn pull_request_target .github/workflows/` não acha nada.
+- [ ] `grep -rnwE 'pull_request_target|workflow_run|issue_comment|issues' .github/workflows/` não acha nada.
+- [ ] `grep -rnE '\$\{\{[^}]*github\.(event\.|head_ref)' .github/workflows/` só acha linhas de atribuição dentro de um bloco `env:`.
 - [ ] `grep -rn 'secrets\.' .github/workflows/` só acha `secrets.GITHUB_TOKEN`.
 
 ## Fora de escopo

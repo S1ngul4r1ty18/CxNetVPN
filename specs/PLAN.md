@@ -31,7 +31,7 @@ As tarefas da Fase 0 já estão em `./tasks/`. As das fases seguintes são criad
 | 1 | Ferramentas locais (Go, WireGuard, lint) — task 001 | infra | task 002 |
 | 1 | Repositório Git e GitHub — task 002 | infra | task 001 |
 | 2 | Módulo Go e contratos de `internal/core/` — task 003 | arquiteto | task 009 |
-| 2 | ADRs 0011 (repositório público) e 0012 (modelos por papel) e ajuste das specs — task 009 | arquiteto | 003 a 008 |
+| 2 | ADRs 0011 (repositório público) e 0012 (modelos por papel) e ajuste das specs — task 009 | arquiteto | 003, 004, 006, 007. Não é paralela com a 005 e a 008: elas implementam requisitos da spec 011 alterados aqui (RF-21; RF-27 a RF-31) e receberam nota |
 | 3 | Programa mínimo e configuração — task 004 | implementador-painel | 005, 006, 007 |
 | 3 | Makefile, `scripts/verify.sh` e hook de pre-commit (`gitleaks` + nível rápido) — task 005 | infra | 004, 006, 007 |
 | 3 | Banco: abertura, executor de migrations, esquema inicial — task 006 | implementador-painel | 005, 007 (sequencial com 004 se tocar os mesmos arquivos) |

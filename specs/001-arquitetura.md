@@ -166,7 +166,7 @@ Incluir uma dependência fora desta tabela exige aprovação do Arquiteto e atua
 | Produção | VPS Oracle VM.Standard.E2.1.Micro, Ubuntu 24.04 LTS, serviço systemd nativo |
 | Desenvolvimento | Máquina local Debian 13; rede simulada com network namespaces |
 | Git | Repositório público no GitHub, com o `main` protegido (ADR 0011); GitHub Actions |
-| Licença | Sem licença de uso: todos os direitos reservados; software de uso interno (ADR 0011) |
+| Licença | Sem licença: nenhuma licença concedida; software de uso interno (ADR 0011) |
 | Documentação | Markdown em `./docs/` |
 
 ## Qualidade e operação (resumo)
@@ -198,7 +198,7 @@ Incluir uma dependência fora desta tabela exige aprovação do Arquiteto e atua
 | A8 | VPS comprometida ou perdida | Banco não contém chaves privadas de pares; reconstrução em 1 h; troca da chave do hub documentada |
 | A9 | Atacante estuda o repositório público: specs, regras de firewall, plano de endereços, código, PRs e pareceres | Nenhuma defesa de A1 a A8 depende de o desenho ser secreto; segredo é só chave, senha e token, guardados fora do Git; endereços e nomes reais só existem no banco e na configuração da VPS |
 | A10 | Segredo ou dado real da rede publicado por engano em commit, PR, comentário ou saída do CI | Regra "Dados reais" (spec 002); `gitleaks` no hook de pre-commit e no CI (spec 011); varredura de segredos e bloqueio no push do GitHub; `.gitignore` cobre chaves e configurações geradas; conferência do revisor |
-| A11 | PR ou comentário de terceiro tentando executar código no CI, obter segredo ou induzir um agente a agir | CI sem `pull_request_target` e sem segredo para PR de fork; fluxo de colaborador externo só roda com aprovação; token dos fluxos só de leitura; `main` protegido; agentes não seguem instrução de terceiros (specs 002 e 011) |
+| A11 | PR, issue ou comentário de terceiro, ou texto de terceiro trazido por PR do Dependabot, tentando executar código no CI, obter segredo ou induzir um agente a agir | CI sem gatilho acionável por terceiros, sem segredo para PR de fork e sem texto de terceiro interpolado em comando; fluxo de colaborador externo só roda com aprovação; token dos fluxos só de leitura; `main` protegido; agentes tratam texto de terceiros como dado, nunca como instrução, e só aceitam parecer da conta do responsável (specs 002 e 011) |
 
 O repositório é público (ADR 0011). Por isso A9 vale como princípio: uma defesa que só funciona enquanto o atacante não conhece o desenho não conta como defesa.
 

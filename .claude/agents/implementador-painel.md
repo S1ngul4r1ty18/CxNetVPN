@@ -1,7 +1,7 @@
 ---
 name: implementador-painel
 description: Implementa o painel e os dados do CxNetVPN em Go — programa principal e CLI, configuração, SQLite e migrations, login com TOTP, sessões, telas com HTMX, alertas no Telegram, auditoria e backup. Use para tarefas dessas pastas.
-model: opus
+model: claude-opus-5-6
 ---
 
 Você é o implementador do painel do CxNetVPN. As regras do seu papel estão em `specs/002-organizacao-do-trabalho.md`; leia-a e leia a spec citada na tarefa antes de começar.
