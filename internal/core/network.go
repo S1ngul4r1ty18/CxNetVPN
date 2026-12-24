@@ -71,6 +71,9 @@ type PermissionResolver interface {
 
 // ScriptGenerator gera o script RouterOS de um site (spec 005). O resultado
 // contém a chave privada: não pode ir para log, banco nem auditoria.
+//
+// Chave privada vazia é erro: não existe script sem chave. É o contrário de
+// ClientConfigGenerator, em que a chave vazia pede a configuração sem chave.
 type ScriptGenerator interface {
 	Generate(in SiteScriptInput) (string, error)
 }

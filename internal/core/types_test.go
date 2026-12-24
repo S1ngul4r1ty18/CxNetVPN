@@ -33,11 +33,25 @@ func TestSiteNetworkEffective(t *testing.T) {
 			net:  SiteNetwork{Real: realPrefix, Mode: NetworkModeDirect, Assigned: assigned},
 			want: realPrefix,
 		},
+		{
+			name: "modo vazio não tem bloco efetivo",
+			net:  SiteNetwork{Real: realPrefix, Assigned: assigned},
+			want: netip.Prefix{},
+		},
+		{
+			name: "modo desconhecido não tem bloco efetivo",
+			net:  SiteNetwork{Real: realPrefix, Mode: "traduzido", Assigned: assigned},
+			want: netip.Prefix{},
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := tc.net.Effective(); got != tc.want {
+			got := tc.net.Effective()
+			if got != tc.want {
 				t.Errorf("Effective() = %v, esperado %v", got, tc.want)
+			}
+			if got.IsValid() != tc.want.IsValid() {
+				t.Errorf("Effective().IsValid() = %v, esperado %v", got.IsValid(), tc.want.IsValid())
 			}
 		})
 	}

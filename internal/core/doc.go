@@ -26,8 +26,9 @@
 //     vai para o banco; o rótulo em português é responsabilidade da interface.
 //   - Os identificadores são texto opaco atribuído pelo banco. Cada entidade
 //     tem o seu tipo, para o compilador recusar a troca de um pelo outro.
-//   - A chave privada WireGuard é PrivateKey, que não se revela em formatação,
-//     log nem serialização. O único acesso ao conteúdo é o método Reveal.
+//   - A chave privada WireGuard (PrivateKey) e o desafio de login
+//     (LoginChallenge) são tipos que não se revelam em formatação, log nem
+//     serialização. O único acesso ao conteúdo é o método Reveal.
 //
 // # Quem implementa cada interface
 //

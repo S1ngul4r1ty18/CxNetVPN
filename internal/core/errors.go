@@ -11,7 +11,8 @@ import (
 var (
 	// ErrPoolExhausted: não há endereço ou bloco livre no bloco pedido.
 	ErrPoolExhausted = errors.New("bloco de endereços esgotado")
-	// ErrInvalidCredentials: falha de login, sem dizer o motivo.
+	// ErrInvalidCredentials: login recusado, sem dizer o motivo. Não é usado
+	// para falha de infraestrutura.
 	ErrInvalidCredentials = errors.New("credenciais inválidas")
 	// ErrNoSession: token desconhecido ou sessão expirada.
 	ErrNoSession = errors.New("sessão inexistente ou expirada")

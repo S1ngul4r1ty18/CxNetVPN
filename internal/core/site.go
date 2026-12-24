@@ -68,11 +68,19 @@ type SiteNetwork struct {
 // Effective devolve o bloco efetivo: aquele que o hub roteia e que vale para
 // conflito, permissão e configuração de dispositivo. É Real no modo direto e
 // Assigned no modo traduzido.
+//
+// Com um modo desconhecido ou vazio, devolve o prefixo zerado (IsValid falso):
+// na dúvida, a rede não é roteada nem liberada. Cair no bloco real faria o hub
+// rotear o endereço real de uma rede que deveria ser traduzida.
 func (n SiteNetwork) Effective() netip.Prefix {
-	if n.Mode == NetworkModeTranslated {
+	switch n.Mode {
+	case NetworkModeDirect:
+		return n.Real
+	case NetworkModeTranslated:
 		return n.Assigned
+	default:
+		return netip.Prefix{}
 	}
-	return n.Real
 }
 
 // Equipment é um equipamento de gerência de um site, alvo do teste de alcance.

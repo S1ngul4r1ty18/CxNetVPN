@@ -135,10 +135,12 @@ func boundaryViolations(root, module string) ([]string, error) {
 	return violations, nil
 }
 
-// unclassifiedPackages devolve as pastas de internal/ que não estão em nenhuma
-// das listas deste teste. Um pacote novo precisa ser classificado como de rede
-// ou do painel, senão escaparia da regra sem ninguém perceber.
-func unclassifiedPackages(root string) ([]string, error) {
+// unclassified devolve o que existe em internal/ e escapa das listas deste
+// teste: pastas que não estão classificadas como pacote de rede nem do painel,
+// e arquivos Go soltos direto em internal/ (que formariam o pacote "internal",
+// também fora das listas). Um pacote novo precisa ser classificado, senão
+// escaparia da regra sem ninguém perceber.
+func unclassified(root string) ([]string, error) {
 	entries, err := os.ReadDir(filepath.Join(root, "internal"))
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
@@ -149,7 +151,13 @@ func unclassifiedPackages(root string) ([]string, error) {
 	var unknown []string
 	for _, entry := range entries {
 		name := entry.Name()
-		if !entry.IsDir() || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+		if !entry.IsDir() {
+			if strings.HasSuffix(name, ".go") {
+				unknown = append(unknown, name)
+			}
+			continue
+		}
+		if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
 			continue
 		}
 		if name == corePackage || slices.Contains(networkPackages, name) || slices.Contains(panelPackages, name) {
@@ -230,10 +238,10 @@ func TestArchitectureBoundary(t *testing.T) {
 	}
 }
 
-func TestEveryInternalPackageIsClassified(t *testing.T) {
+func TestEverythingInInternalIsClassified(t *testing.T) {
 	root, _ := moduleRoot(t)
 
-	unknown, err := unclassifiedPackages(root)
+	unknown, err := unclassified(root)
 	if err != nil {
 		t.Fatalf("listar internal/: %v", err)
 	}
@@ -362,27 +370,30 @@ func TestBoundaryViolationsReportsUnreadableSource(t *testing.T) {
 	}
 }
 
-func TestUnclassifiedPackages(t *testing.T) {
+func TestUnclassified(t *testing.T) {
 	root := t.TempDir()
-	for _, name := range []string{"core", "ipam", "web", "novo", "outro", ".oculto"} {
+	for _, name := range []string{"core", "ipam", "web", "novo", "outro", ".oculto", "_rascunho"} {
 		if err := os.MkdirAll(filepath.Join(root, "internal", name), 0o750); err != nil {
 			t.Fatalf("criar pasta: %v", err)
 		}
 	}
-	// Arquivo solto em internal/ não é pacote.
+	// Arquivo Go solto em internal/ é um pacote fora das listas, inclusive
+	// quando é só de teste. Arquivo que não é Go não é pacote.
+	writeGoFile(t, filepath.Join(root, "internal", "solto.go"), "internal", "net/http")
+	writeGoFile(t, filepath.Join(root, "internal", "solto_test.go"), "internal")
 	if err := os.WriteFile(filepath.Join(root, "internal", "README.md"), nil, 0o600); err != nil {
 		t.Fatalf("gravar arquivo: %v", err)
 	}
 
-	got, err := unclassifiedPackages(root)
+	got, err := unclassified(root)
 	if err != nil {
-		t.Fatalf("unclassifiedPackages falhou: %v", err)
+		t.Fatalf("unclassified falhou: %v", err)
 	}
-	if want := []string{"novo", "outro"}; !slices.Equal(got, want) {
-		t.Errorf("unclassifiedPackages = %v, esperado %v", got, want)
+	if want := []string{"novo", "outro", "solto.go", "solto_test.go"}; !slices.Equal(got, want) {
+		t.Errorf("unclassified = %v, esperado %v", got, want)
 	}
 
-	empty, err := unclassifiedPackages(t.TempDir())
+	empty, err := unclassified(t.TempDir())
 	if err != nil || len(empty) != 0 {
 		t.Errorf("sem a pasta internal/: got %v, err %v; esperado vazio e sem erro", empty, err)
 	}
