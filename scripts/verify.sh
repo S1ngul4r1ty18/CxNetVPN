@@ -403,11 +403,13 @@ step_build() {
 
 step_netns() {
   local exec_args=()
-  if ! compgen -G 'test/netns/*_test.go' >/dev/null; then
+  if [[ ! -d test/netns ]]; then
     skip "test/netns/ ainda não existe; tarefa 007"
     return 0
   fi
   need go || return 1
+  # Sem privilégio os testes se declaram pulados e o go test sai com sucesso:
+  # por isso a conferência vem antes.
   if [[ $(id -u) -ne 0 ]]; then
     if ! sudo -n true 2>/dev/null; then
       fail "a rede simulada exige root ou sudo sem senha"
@@ -416,7 +418,8 @@ step_netns() {
     # Compila como o usuário comum e só executa o teste com privilégio.
     exec_args=(-exec "sudo -n -E")
   fi
-  go test -count=1 -tags "$NETNS_TAG" "${exec_args[@]}" ./test/netns/...
+  # Só uma rede simulada roda por vez na máquina; a espera conta no -timeout.
+  go test -count=1 -timeout 20m -tags "$NETNS_TAG" "${exec_args[@]}" ./test/netns/...
 }
 
 # Os dois passos abaixo esperam as tarefas que criam os testes: quem os criar

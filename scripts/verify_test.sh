@@ -262,6 +262,24 @@ run make verify-full ARGS=--e2e
 expect_status 0
 expect_line 'ponta a ponta .*pulado'
 
+begin "completo: rede simulada falha sem privilégio e roda por sudo com privilégio"
+mkdir -p "$repo/test/netns" "$work/usuario"
+printf '//go:build netns\n\npackage netns\n\nimport "testing"\n\nfunc TestTunnel(t *testing.T) { t.Log("ok") }\n' >"$repo/test/netns/tunnel_test.go"
+printf '#!/bin/sh\necho 1000\n' >"$work/usuario/id"
+printf '#!/bin/sh\nexit 1\n' >"$work/usuario/sudo"
+chmod +x "$work/usuario/id" "$work/usuario/sudo"
+PATH=$work/usuario:$PATH run make verify-full
+expect_failure
+expect_line 'exige root ou sudo sem senha'
+expect_line 'rede simulada +[0-9.]+s +✗'
+# shellcheck disable=SC2016
+printf '#!/bin/sh\n[ "$2" = -E ] || exit 0\n: >"${0%%/*}/usado"\nshift 2\nexec "$@"\n' >"$work/usuario/sudo"
+PATH=$work/usuario:$PATH run make verify-full
+expect_status 0
+expect_line '^ok[[:space:]]+example\.test/m/test/netns'
+if [[ ! -e $work/usuario/usado ]]; then problem "o teste não rodou por sudo"; fi
+expect_line 'rede simulada +[0-9.]+s +✓'
+
 begin "uso incorreto devolve 2"
 for args in "" "outro" "quick --e2e" "full -- ./base" "quick --" "quick ./base"; do
   # shellcheck disable=SC2086
