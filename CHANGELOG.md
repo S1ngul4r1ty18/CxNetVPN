@@ -18,3 +18,5 @@ Resumo compactado; o detalhe das decisões fica em `specs/decisions/`.
 - Chaves privadas geradas pelo painel, exibidas uma vez, nunca guardadas.
 - Backup diário cifrado, buscado por servidor do provedor.
 - Verificação em dois níveis; merge automático por agentes com portão de fase.
+- Repositório público no GitHub, sem licença de uso; a regra de dados reais passa a ser a principal barreira e o hook de pre-commit com `gitleaks` vem para a Fase 0 (ADR 0011, task 009).
+- Claude Fable orquestra e revisa, Claude Opus 5.6 desenvolve; até 10 sub-agentes ao mesmo tempo (ADR 0012, task 009).
