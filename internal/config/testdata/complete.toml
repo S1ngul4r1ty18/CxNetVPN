@@ -1,0 +1,35 @@
+# Todos os campos, com valores fictícios e diferentes dos padrões.
+[vpn]
+interface = "hub-teste"
+listen_port = 51999
+mtu = 1380
+supernet = "10.20.0.0/16"
+hub_address = "10.20.0.1"
+site_pool = ["10.20.1.0/24", "10.20.2.0/23"]
+device_pool = "10.20.10.0/24"
+nat_pool = "10.21.0.0/16"
+public_endpoint = "192.0.2.10"
+
+[web]
+tls_mode = "acme"
+domain = "vpn.example.net"
+listen = "198.51.100.7:8443"
+session_idle = "30m"
+session_max = "24h"
+display_name = "  Provedor Exemplo - VPN de Gerência  "
+
+[alerts]
+offline_after = "10m"
+telegram_chat_id = -1000000000001
+
+[backup]
+# Texto no formato de uma chave pública, sem chave de leitura correspondente.
+age_recipient = "age1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+
+[paths]
+database = "tmp/hub.db"
+backup_dir = "tmp/backups"
+hub_key = "/srv/teste/hub.key"
+app_key = "/srv/teste/app.key"
+ca_key = "/srv/teste/ca.key"
+secrets = "/srv/teste/secrets.toml"
